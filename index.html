@@ -1,0 +1,155 @@
+/*
+Career Quest - React prototype (Enhanced Game Board + Certificate)
+- File: App.jsx
+- TailwindCSS styling + playful visuals
+- Includes animated map, colorful badges, and certificate with typed name
+*/
+
+import React, { useState, useEffect, useRef } from "react";
+
+const LEVELS = [
+  { id: 1, key: "job", title: "Job Hopping Jungle", color: "from-green-200 to-green-400", desc: "Explore job changes and flexibility." },
+  { id: 2, key: "tele", title: "Telecommuting Town", color: "from-blue-200 to-blue-400", desc: "Learn about working remotely." },
+  { id: 3, key: "balance", title: "Work, Work, Work City", color: "from-yellow-200 to-yellow-400", desc: "Discover balance and wellbeing." }
+];
+
+export default function App() {
+  const [screen, setScreen] = useState("home");
+  const [playerName, setPlayerName] = useState("");
+  const [certificateName, setCertificateName] = useState("");
+  const [unlocked, setUnlocked] = useState(1);
+
+  const nextLevel = (lvl) => {
+    if (unlocked < lvl + 1) setUnlocked(lvl + 1);
+    setScreen("map");
+  };
+
+  const downloadCertificate = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 600;
+    const ctx = canvas.getContext("2d");
+
+    const gradient = ctx.createLinearGradient(0, 0, 800, 600);
+    gradient.addColorStop(0, "#a5b4fc");
+    gradient.addColorStop(1, "#fef3c7");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 800, 600);
+
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 40px Poppins";
+    ctx.fillText("Career Explorer Certificate", 120, 150);
+
+    ctx.font = "24px Poppins";
+    ctx.fillText(`Awarded to: ${certificateName || "(Your Name)"}`, 120, 250);
+    ctx.fillText(`Date: ${new Date().toLocaleDateString()}`, 120, 300);
+
+    ctx.font = "20px Poppins";
+    ctx.fillText("For completing Career Quest!", 120, 350);
+
+    const url = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "CareerQuest_Certificate.png";
+    link.click();
+  };
+
+  const Header = () => (
+    <div className="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-500 to-blue-500 text-white shadow-lg">
+      <h1 className="text-2xl font-bold">🎯 Career Quest</h1>
+      <div className="text-sm">A fun way to learn career skills!</div>
+    </div>
+  );
+
+  const Home = () => (
+    <div className="flex flex-col items-center justify-center text-center p-8 min-h-[80vh] bg-gradient-to-br from-yellow-100 to-orange-200">
+      <h2 className="text-4xl font-bold mb-4">Welcome to Career Quest!</h2>
+      <p className="max-w-xl mb-6 text-lg">Explore how jobs are changing in today’s world. Read, play, and complete challenges to level up your career skills!</p>
+      <input
+        type="text"
+        placeholder="Enter player name"
+        className="border-2 rounded-lg px-4 py-2 text-center mb-4"
+        value={playerName}
+        onChange={(e) => setPlayerName(e.target.value)}
+      />
+      <button onClick={() => setScreen("map")} className="px-6 py-3 bg-indigo-600 text-white rounded-xl shadow hover:scale-105 transition">Start Adventure</button>
+    </div>
+  );
+
+  const Map = () => (
+    <div className="relative p-8 bg-gradient-to-b from-sky-100 to-white min-h-[80vh]">
+      <h2 className="text-3xl font-bold text-center mb-8">Game Board Map</h2>
+      <div className="flex flex-col md:flex-row items-center justify-center gap-8 relative">
+        {LEVELS.map((lvl) => (
+          <div key={lvl.id} className={`p-6 w-64 h-64 flex flex-col justify-center items-center text-center rounded-full bg-gradient-to-br ${lvl.color} shadow-lg border-4 border-white relative`}> 
+            <h3 className="text-xl font-bold mb-2">{lvl.title}</h3>
+            <p className="text-sm mb-4">{lvl.desc}</p>
+            <button
+              disabled={lvl.id > unlocked}
+              onClick={() => setScreen(lvl.key)}
+              className={`px-4 py-2 rounded-lg text-white ${lvl.id <= unlocked ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-400'}`}
+            >
+              {lvl.id <= unlocked ? 'Play' : 'Locked'}
+            </button>
+          </div>
+        ))}
+      </div>
+      {unlocked >= 3 && (
+        <div className="text-center mt-10">
+          <button className="px-6 py-3 bg-green-600 text-white rounded-lg shadow hover:scale-105" onClick={() => setScreen("certificate")}>Get Certificate</button>
+        </div>
+      )}
+    </div>
+  );
+
+  const Level = ({ id, title, color, text, spell, onFinish }) => {
+    const [input, setInput] = useState("");
+    const [correct, setCorrect] = useState(false);
+
+    const checkSpell = () => {
+      if (input.toLowerCase() === spell.toLowerCase()) setCorrect(true);
+      else alert("Try again!");
+    };
+
+    return (
+      <div className={`p-8 min-h-[80vh] bg-gradient-to-br ${color} text-center`}> 
+        <h2 className="text-3xl font-bold mb-6">{title}</h2>
+        <p className="max-w-2xl mx-auto mb-6 bg-white/80 p-4 rounded-xl shadow">{text}</p>
+        <div className="mb-6">
+          <input type="text" placeholder={`Spell '${spell}'`} className="border px-3 py-2 rounded" value={input} onChange={(e) => setInput(e.target.value)} />
+          <button onClick={checkSpell} className="ml-2 px-4 py-2 bg-indigo-600 text-white rounded">Check</button>
+        </div>
+        {correct && <div className="text-green-700 font-bold mb-4">✅ Correct! You may proceed!</div>}
+        <button onClick={onFinish} className="px-6 py-3 bg-green-600 text-white rounded-lg shadow hover:scale-105">Finish Level</button>
+      </div>
+    );
+  };
+
+  const CertificateScreen = () => (
+    <div className="flex flex-col items-center justify-center min-h-[80vh] bg-gradient-to-br from-pink-100 to-purple-200 text-center p-6">
+      <h2 className="text-3xl font-bold mb-4">🎉 Career Explorer Certificate</h2>
+      <p className="mb-6">Enter the name for the certificate below:</p>
+      <input
+        type="text"
+        placeholder="Type name here"
+        className="border-2 border-gray-400 px-4 py-2 rounded-lg mb-6 text-lg text-center"
+        value={certificateName}
+        onChange={(e) => setCertificateName(e.target.value)}
+      />
+      <button onClick={downloadCertificate} className="px-6 py-3 bg-indigo-600 text-white rounded-xl shadow hover:scale-105 transition">Download Certificate</button>
+      <div className="mt-6 text-sm opacity-80">Congratulations, {certificateName || playerName || 'Career Explorer'}! You've mastered the skills to thrive in the changing world of work.</div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen font-sans">
+      <Header />
+      {screen === "home" && <Home />}
+      {screen === "map" && <Map />}
+      {screen === "job" && <Level id={1} title="Job Hopping Jungle" color="from-green-100 to-green-300" text="Job hopping means changing jobs frequently to learn or find a better fit." spell="opportunity" onFinish={() => nextLevel(1)} />}
+      {screen === "tele" && <Level id={2} title="Telecommuting Town" color="from-blue-100 to-blue-300" text="Telecommuting is working remotely, often from home, using technology." spell="communication" onFinish={() => nextLevel(2)} />}
+      {screen === "balance" && <Level id={3} title="Work, Work, Work City" color="from-yellow-100 to-yellow-300" text="Work-life balance helps maintain wellbeing and productivity." spell="motivation" onFinish={() => nextLevel(3)} />}
+      {screen === "certificate" && <CertificateScreen />}
+    </div>
+  );
+}
